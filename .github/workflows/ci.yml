@@ -1,0 +1,33 @@
+name: Compile and typecheck
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Windows frontend and Rust compile-only
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Locked frontend dependencies
+        run: npm ci --ignore-scripts
+      - name: Frontend typecheck and bundle
+        run: npm run build
+      - name: Rust toolchain
+        run: rustup toolchain install 1.98.1 --profile minimal
+      - name: Check Rust types without running tracker
+        run: cargo +1.98.1 check --locked --manifest-path src-tauri/Cargo.toml
+
+# This workflow deliberately does not run the tracker, build an installer,
+# collect activity, or publish artifacts. Runtime privacy review is separate.
